@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Кубики D&D 5e</title>
+  <script>
+    (function () {
+      var s = document.createElement("script");
+      s.src = "https://" + "telegram.org/js/telegram-web-app.js";
+      document.head.appendChild(s);
+    })();
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--tg-theme-bg-color, #16181d);
+      color: var(--tg-theme-text-color, #f2f4f8);
+    }
+    h2 { margin: 0 0 12px; font-size: 18px; text-align: center; }
+    .label {
+      font-size: 12px;
+      opacity: 0.75;
+      margin: 12px 0 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    button {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 15px;
+      font-weight: 600;
+      background: var(--tg-theme-secondary-bg-color, #232730);
+      color: var(--tg-theme-text-color, #f2f4f8);
+      cursor: pointer;
+    }
+    button.active {
+      background: var(--tg-theme-button-color, #3b82f6);
+      color: var(--tg-theme-button-text-color, #ffffff);
+      border-color: transparent;
+    }
+    .count-box {
+      flex: 1;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      padding: 8px;
+      border-radius: 12px;
+      background: var(--tg-theme-secondary-bg-color, #232730);
+    }
+    .mode-btn { flex: 1; font-size: 13px; padding: 9px 6px; }
+    .tray {
+      margin-top: 14px;
+      min-height: 82px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--tg-theme-secondary-bg-color, #232730);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+    }
+    .die {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      background: #2f3542;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+    }
+    .die.rolling { animation: spin 0.45s ease-in-out; }
+    .die.crit { border-color: #22c55e; color: #4ade80; }
+    .die.fail { border-color: #ef4444; color: #f87171; }
+    .die.muted { opacity: 0.4; }
+    @keyframes spin {
+      0% { transform: rotate(0deg) scale(0.85); }
+      50% { transform: rotate(190deg) scale(1.1); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    .summary {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 15px;
+      min-height: 22px;
+      font-weight: 600;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .primary {
+      background: var(--tg-theme-button-color, #3b82f6);
+      color: var(--tg-theme-button-text-color, #ffffff);
+      border-color: transparent;
+      padding: 13px;
+    }
+    .send {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: transparent;
+      padding: 13px;
+    }
+    .send:disabled { opacity: 0.45; cursor: default; }
+  </style>
+</head>
+<body>
+  <h2>🎲 Кидок кубиків D&amp;D 5e</h2>
+
+  <div class="label">Тип кубика</div>
+  <div class="grid" id="sidesGrid"></div>
+
+  <div class="label">Кількість кубиків (1–12)</div>
+  <div class="row">
+    <button type="button" id="minusBtn">−</button>
+    <div class="count-box" id="countBox">1</div>
+    <button type="button" id="plusBtn">+</button>
+  </div>
+
+  <div id="modeSection">
+    <div class="label">Режим для 1d20</div>
+    <div class="row">
+      <button type="button" class="mode-btn active" data-mode="normal">Звичайний</button>
+      <button type="button" class="mode-btn" data-mode="adv">Перевага (2d20)</button>
+      <button type="button" class="mode-btn" data-mode="dis">Перешкода (2d20)</button>
+    </div>
+  </div>
+
+  <div class="tray" id="tray">Натисни «Кинути»</div>
+  <div class="summary" id="summary"></div>
+
+  <div class="actions">
+    <button type="button" class="primary" id="rollBtn">Кинути</button>
+    <button type="button" class="send" id="sendBtn" disabled>Надіслати в чат</button>
+  </div>
+
+  <script>
+    const SIDES = new Array(4, 6, 8, 10, 12, 20, 100);
+    let selectedSides = 20;
+    let count = 1;
+    let mode = "normal";
+    let lastPayload = "";
+
+    const sidesGrid = document.getElementById("sidesGrid");
+    const countBox = document.getElementById("countBox");
+    const modeSection = document.getElementById("modeSection");
+    const tray = document.getElementById("tray");
+    const summary = document.getElementById("summary");
+    const sendBtn = document.getElementById("sendBtn");
+
+    function renderSides() {
+      sidesGrid.innerHTML = "";
+      SIDES.forEach(function (s) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "d" + s;
+        if (s === selectedSides) btn.classList.add("active");
+        btn.onclick = function () {
+          selectedSides = s;
+          renderSides();
+          updateModeVisibility();
+        };
+        sidesGrid.appendChild(btn);
+      });
+    }
+
+    function updateModeVisibility() {
+      const show = selectedSides === 20 && count === 1;
+      modeSection.style.display = show ? "block" : "none";
+      if (!show) {
+        mode = "normal";
+        document.querySelectorAll(".mode-btn").forEach(function (b) {
+          b.classList.toggle("active", b.dataset.mode === "normal");
+        });
+      }
+    }
+
+    document.getElementById("minusBtn").onclick = function () {
+      if (count > 1) {
+        count--;
+        countBox.textContent = count;
+        updateModeVisibility();
+      }
+    };
+
+    document.getElementById("plusBtn").onclick = function () {
+      if (count < 12) {
+        count++;
+        countBox.textContent = count;
+        updateModeVisibility();
+      }
+    };
+
+    document.querySelectorAll(".mode-btn").forEach(function (btn) {
+      btn.onclick = function () {
+        mode = btn.dataset.mode;
+        document.querySelectorAll(".mode-btn").forEach(function (b) {
+          b.classList.toggle("active", b === btn);
+        });
+      };
+    });
+
+    function randomInt(max) {
+      const arr = new Uint32Array(1);
+      crypto.getRandomValues(arr);
+      return (arr[0] % max) + 1;
+    }
+
+    document.getElementById("rollBtn").onclick = function () {
+      const isSpecialD20 = selectedSides === 20 && count === 1 && mode !== "normal";
+      const totalDice = isSpecialD20 ? 2 : count;
+      const rolls = [];
+      for (let i = 0; i < totalDice; i++) {
+        rolls.push(randomInt(selectedSides));
+      }
+
+      let chosenIndex = -1;
+      let total = 0;
+      if (isSpecialD20) {
+        chosenIndex = mode === "adv"
+          ? (rolls[0] >= rolls[1] ? 0 : 1)
+          : (rolls[0] <= rolls[1] ? 0 : 1);
+        total = rolls[chosenIndex];
+      } else {
+        total = rolls.reduce(function (a, b) { return a + b; }, 0);
+      }
+
+      tray.innerHTML = "";
+      rolls.forEach(function (val, idx) {
+        const el = document.createElement("div");
+        el.className = "die rolling";
+        el.textContent = val;
+        if (selectedSides === 20 && val === 20) el.classList.add("crit");
+        if (selectedSides === 20 && val === 1) el.classList.add("fail");
+        if (isSpecialD20 && idx !== chosenIndex) el.classList.add("muted");
+        tray.appendChild(el);
+      });
+
+      if (isSpecialD20) {
+        const modeLabel = mode === "adv" ? "перевага" : "перешкода";
+        summary.textContent = "Результат (" + modeLabel + "): " + total + " (" + rolls.join(", ") + ")";
+        lastPayload = "Гравець кинув 1d20 (" + modeLabel + "): випали " + rolls.join(", ") + ", підсумок без модифікатора = " + total;
+      } else if (count === 1) {
+        summary.textContent = "Випало на d" + selectedSides + ": " + total;
+        lastPayload = "Гравець кинув 1d" + selectedSides + ": випало " + total;
+      } else {
+        summary.textContent = "Сума " + count + "d" + selectedSides + ": " + total + " (" + rolls.join(" + ") + ")";
+        lastPayload = "Гравець кинув " + count + "d" + selectedSides + ": грані " + rolls.join(", ") + ", сума = " + total;
+      }
+
+      sendBtn.disabled = false;
+    };
+
+    sendBtn.onclick = function () {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg && lastPayload) {
+        tg.ready();
+        tg.sendData(lastPayload);
+      }
+    };
+
+    renderSides();
+    updateModeVisibility();
+  </script>
+</body>
+</html>
