@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Карта світу</title>
+  <script>
+    (function () {
+      var s = document.createElement("script");
+      s.src = "https://" + "telegram.org/js/telegram-web-app.js";
+      document.head.appendChild(s);
+    })();
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--tg-theme-bg-color, #16181d);
+      color: var(--tg-theme-text-color, #f2f4f8);
+    }
+    .current-box {
+      background: var(--tg-theme-secondary-bg-color, #232730);
+      padding: 14px; border-radius: 14px; margin-bottom: 14px;
+      border-left: 4px solid #3b82f6;
+    }
+    .label { font-size: 11px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.04em; }
+    .loc-name { font-size: 17px; font-weight: 700; margin: 4px 0; }
+    .time-info { font-size: 13px; opacity: 0.85; }
+    .actions { display: flex; flex-direction: column; gap: 8px; }
+    button {
+      width: 100%; text-align: left; padding: 13px 14px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: var(--tg-theme-secondary-bg-color, #232730);
+      color: var(--tg-theme-text-color, #f2f4f8);
+      font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .custom-row { display: flex; gap: 8px; margin-top: 8px; }
+    input {
+      flex: 1; padding: 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2);
+      background: var(--tg-theme-secondary-bg-color, #232730);
+      color: var(--tg-theme-text-color, #f2f4f8); font-size: 14px;
+    }
+    .go-btn {
+      width: auto; background: #16a34a; color: #fff; border: none; padding: 11px 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="current-box">
+    <div class="label">Поточне місцезнаходження</div>
+    <div class="loc-name" id="locName">Невідома локація</div>
+    <div class="time-info" id="timeInfo">Час уточнюється</div>
+  </div>
+
+  <div class="label" style="margin-bottom:8px;">Швидкі переміщення</div>
+  <div class="actions">
+    <button onclick="travel('Вирушаю вперед у глиб поточної локації або до наступної кімнати/зони')">🧭 Рухатися вперед / вглиб</button>
+    <button onclick="travel('Повертаюся назад до попередньої безпечної локації')">🔙 Повернутися назад</button>
+    <button onclick="travel('Шукаю таємний вихід або обхідний шлях на цій локації')">🕵️ Шукати обхідний шлях</button>
+    <button onclick="travel('Виходжу назовні та прямую до найближчого поселення чи таверни')">🏘 Вирушити до міста / таверни</button>
+  </div>
+
+  <div class="label" style="margin-top:14px;">Власний маршрут</div>
+  <div class="custom-row">
+    <input type="text" id="customDest" placeholder="Куди прямуємо? (напр. до вежі)" />
+    <button class="go-btn" onclick="goCustom()">Іти</button>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    document.getElementById("locName").textContent = params.get("loc") || "Поточна локація";
+    document.getElementById("timeInfo").textContent = params.get("time") || "";
+
+    function travel(cmd) {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg) {
+        tg.ready();
+        tg.sendData(cmd);
+      }
+    }
+
+    function goCustom() {
+      const val = document.getElementById("customDest").value.trim();
+      if (val) travel("Вирушаю до локації: " + val);
+    }
+  </script>
+</body>
+</html>
