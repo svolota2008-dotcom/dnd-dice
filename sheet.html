@@ -23,9 +23,13 @@
       background: var(--tg-theme-secondary-bg-color, #232730);
       padding: 12px; border-radius: 14px; margin-bottom: 12px;
     }
-    .title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
     .stats-grid {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center;
+    }
+    .attrs-grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; text-align: center;
+      margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08);
     }
     .stat-box {
       background: rgba(255,255,255,0.06); padding: 6px 4px; border-radius: 8px;
@@ -70,6 +74,7 @@
       <div class="stat-box"><div class="stat-label">AC</div><div class="stat-val" id="acVal">-</div></div>
       <div class="stat-box"><div class="stat-label">Золото</div><div class="stat-val" id="goldVal">-</div></div>
     </div>
+    <div class="attrs-grid" id="attrsGrid" style="display:none;"></div>
   </div>
 
   <div class="tabs">
@@ -88,7 +93,23 @@
     document.getElementById("acVal").textContent = params.get("ac") || "-";
     document.getElementById("goldVal").textContent = params.get("gold") || "-";
 
-      function parseItems(raw, isMagic) {
+    const rawAttrs = params.get("attrs") || "";
+    if (rawAttrs) {
+      const pairs = rawAttrs.split(/[,;]/).map(s => s.trim()).filter(Boolean);
+      const grid = document.getElementById("attrsGrid");
+      if (pairs.length > 0) {
+        grid.style.display = "grid";
+        pairs.forEach(p => {
+          const parts = p.split(/\s+/);
+          const box = document.createElement("div");
+          box.className = "stat-box";
+          box.innerHTML = '<div class="stat-label">' + (parts[0] || "") + '</div><div class="stat-val">' + (parts.slice(1).join(" ") || "-") + '</div>';
+          grid.appendChild(box);
+        });
+      }
+    }
+
+    function parseItems(raw) {
       if (!raw || raw.toLowerCase().includes("немає")) return [];
       let clean = raw.split(/Характеристики:/i)[0];
       return clean
@@ -103,11 +124,10 @@
     }
 
     const data = {
-      magic: parseItems(params.get("magic"), true),
-      inv: parseItems(params.get("inv"), false),
-      party: parseItems(params.get("party"), false)
+      magic: parseItems(params.get("magic")),
+      inv: parseItems(params.get("inv")),
+      party: parseItems(params.get("party"))
     };
-
 
     let currentTab = "magic";
 
