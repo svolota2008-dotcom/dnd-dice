@@ -88,16 +88,26 @@
     document.getElementById("acVal").textContent = params.get("ac") || "-";
     document.getElementById("goldVal").textContent = params.get("gold") || "-";
 
-    function parseItems(raw) {
+      function parseItems(raw, isMagic) {
       if (!raw || raw.toLowerCase().includes("немає")) return [];
-      return raw.split(/[,;]/).map(s => s.trim()).filter(Boolean);
+      let clean = raw.split(/Характеристики:/i)[0];
+      return clean
+        .split(/[,;.]/)
+        .map(s => s.replace(/^(Фокуси|Чари|Заклинання|Особливість|Особливості)\s*:?\s*/i, "").trim())
+        .filter(s => {
+          if (!s || s.length < 2) return false;
+          if (/^(фокуси|необмежено|чарунки|комірки)/i.test(s)) return false;
+          if (/^(Стр|Спр|Сту|Інт|Мдр|Хр)\s*\d+/i.test(s)) return false;
+          return true;
+        });
     }
 
     const data = {
-      magic: parseItems(params.get("magic")),
-      inv: parseItems(params.get("inv")),
-      party: parseItems(params.get("party"))
+      magic: parseItems(params.get("magic"), true),
+      inv: parseItems(params.get("inv"), false),
+      party: parseItems(params.get("party"), false)
     };
+
 
     let currentTab = "magic";
 
